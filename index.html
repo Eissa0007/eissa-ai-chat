@@ -6,207 +6,238 @@
     <title>Eissa AI Chat</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-      #eissa-archive-fab {
-        position: fixed;
-        top: 12px;
-        left: 12px;
-        z-index: 9998;
-        background: #1e293b;
-        color: #f8fafc;
-        border: 1px solid #475569;
-        border-radius: 8px;
-        padding: 7px 12px;
-        font-family: system-ui, -apple-system, sans-serif;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; font-family: system-ui, -apple-system, sans-serif;
+        background: #0b1120; color: #f8fafc; height: 100vh;
+        display: flex; flex-direction: column;
       }
-      #eissa-archive-fab:hover {
-        background: #334155;
+      header {
+        background: #111827; border-bottom: 1px solid #1f2937;
+        padding: 12px 16px; display: flex; justify-content: space-between;
+        align-items: center; gap: 8px; flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 8px; }
+      .badge-online {
+        background: #064e3b; color: #6ee7b7; font-size: 12px;
+        padding: 3px 9px; border-radius: 999px;
+      }
+      .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button {
+        cursor: pointer; border: none; border-radius: 8px;
+        padding: 8px 13px; font-size: 13px; font-weight: 600;
+      }
+      .btn-secondary { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+      .btn-primary { background: #2563eb; color: #fff; }
+      .btn-danger { background: #991b1b; color: #fff; }
+      #chatContainer {
+        flex: 1; overflow-y: auto; padding: 18px;
+        max-width: 860px; width: 100%; margin: 0 auto;
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      .msg {
+        max-width: 85%; padding: 12px 15px; border-radius: 14px;
+        line-height: 1.65; white-space: pre-line;
+        word-wrap: break-word; font-size: 15px;
+      }
+      .msg.user { align-self: flex-start; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+      .msg.bot { align-self: flex-end; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-bottom-left-radius: 4px; }
+      .msg.error { align-self: flex-end; background: #450a0a; color: #fecaca; border: 1px solid #991b1b; }
+      #inputBar { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
+      .input-wrap { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; }
+      #chatInput {
+        flex: 1; background: #1e293b; color: #fff; border: 1px solid #334155;
+        border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
       }
       #eissa-archive-modal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        background: rgba(2, 6, 23, 0.82);
-        justify-content: center;
-        align-items: center;
-        padding: 14px;
-        font-family: system-ui, -apple-system, sans-serif;
-        color: #f8fafc;
+        display: none; position: fixed; inset: 0; z-index: 9999;
+        background: rgba(2,6,23,0.82); justify-content: center; align-items: center;
+        padding: 14px; color: #f8fafc;
       }
       .eissa-modal-card {
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 14px;
-        width: 100%;
-        max-width: 680px;
-        max-height: 85vh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        background: #0f172a; border: 1px solid #334155; border-radius: 14px;
+        width: 100%; max-width: 680px; max-height: 85vh;
+        display: flex; flex-direction: column; overflow: hidden;
       }
       .eissa-modal-header {
-        padding: 14px 16px;
-        border-bottom: 1px solid #1e293b;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
+        padding: 14px 16px; border-bottom: 1px solid #1e293b;
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
       }
-      .eissa-modal-body {
-        padding: 16px;
-        overflow-y: auto;
-        flex: 1;
-      }
-      .eissa-btn {
-        border: none;
-        border-radius: 8px;
-        padding: 7px 13px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        color: #ffffff;
-      }
+      .eissa-modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+      .eissa-btn { border: none; border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; }
       .eissa-btn-primary { background: #2563eb; }
       .eissa-btn-secondary { background: #334155; }
       .eissa-btn-danger { background: #991b1b; }
-      .eissa-auth-box {
-        text-align: center;
-        padding: 24px 10px;
-      }
+      .eissa-auth-box { text-align: center; padding: 24px 10px; }
       .eissa-pass-input {
-        background: #1e293b;
-        color: #ffffff;
-        border: 1px solid #475569;
-        border-radius: 8px;
-        padding: 10px 14px;
-        width: 230px;
-        text-align: center;
-        margin-bottom: 12px;
-        font-size: 14px;
+        background: #1e293b; color: #fff; border: 1px solid #475569;
+        border-radius: 8px; padding: 10px 14px; width: 230px;
+        text-align: center; margin-bottom: 12px; font-size: 14px;
       }
-      .eissa-filter-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 14px;
+      .eissa-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+      .eissa-tab {
+        background: #334155; color: #fff; border: none; padding: 7px 14px;
+        border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
       }
-      .eissa-filter-group {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-      .eissa-item-card {
-        background: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 10px;
-        padding: 13px;
-        margin-bottom: 12px;
-      }
-      .eissa-item-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 12px;
-        color: #94a3b8;
-        margin-bottom: 8px;
-      }
-      .eissa-tag-news {
-        background: #1d4ed8;
-        color: #ffffff;
-        padding: 2px 9px;
-        border-radius: 999px;
-      }
-      .eissa-tag-weather {
-        background: #0d9488;
-        color: #ffffff;
-        padding: 2px 9px;
-        border-radius: 999px;
-      }
-      .eissa-item-title {
-        font-weight: 700;
-        margin-bottom: 6px;
-        color: #f8fafc;
-      }
-      .eissa-item-content {
-        white-space: pre-line;
-        color: #cbd5e1;
-        font-size: 14px;
-        line-height: 1.6;
-      }
+      .eissa-tab.active { background: #2563eb; }
+      .eissa-filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .eissa-item-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 13px; margin-bottom: 12px; }
+      .eissa-item-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+      .eissa-tag-news { background: #1d4ed8; color: #fff; padding: 2px 9px; border-radius: 999px; }
+      .eissa-tag-weather { background: #0d9488; color: #fff; padding: 2px 9px; border-radius: 999px; }
+      .eissa-tag-user { background: #7c3aed; color: #fff; padding: 2px 9px; border-radius: 999px; }
+      .eissa-tag-bot { background: #065f46; color: #fff; padding: 2px 9px; border-radius: 999px; }
+      .eissa-item-title { font-weight: 700; margin-bottom: 6px; color: #f8fafc; }
+      .eissa-item-content { white-space: pre-line; color: #cbd5e1; font-size: 14px; line-height: 1.6; }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <header>
+      <div class="brand">
+        <strong>Eissa AI Chat</strong>
+        <span class="badge-online">متصل بالوكيل الذكي</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="openEissaArchive()">🔒 السجل الخاص</button>
+        <button class="btn-primary" onclick="startNewChat()">محادثة جديدة</button>
+      </div>
+    </header>
 
-    <button id="eissa-archive-fab" type="button" onclick="openEissaArchive()">
-      🔒 السجل الخاص
-    </button>
+    <main id="chatContainer"></main>
 
-    <div id="eissa-archive-modal" dir="rtl">
+    <div id="inputBar">
+      <div class="input-wrap">
+        <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا..."
+               onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="btn-primary" id="sendBtn" onclick="sendMessage()">إرسال</button>
+      </div>
+    </div>
+
+    <!-- نافذة السجل الخاص -->
+    <div id="eissa-archive-modal">
       <div class="eissa-modal-card">
         <div class="eissa-modal-header">
-          <strong>🔒 أرشيف الأخبار والطقس الخاص</strong>
+          <strong>🔒 السجل الخاص</strong>
           <div style="display:flex; gap:8px;">
-            <button id="eissa-lock-btn" type="button" class="eissa-btn eissa-btn-danger" style="display:none;" onclick="lockEissaArchive()">
-              قفل
-            </button>
-            <button type="button" class="eissa-btn eissa-btn-secondary" onclick="closeEissaArchive()">
-              ✕
-            </button>
+            <button id="eissa-lock-btn" type="button" class="eissa-btn eissa-btn-danger"
+                    style="display:none;" onclick="lockEissaArchive()">قفل</button>
+            <button type="button" class="eissa-btn eissa-btn-secondary" onclick="closeEissaArchive()">✕</button>
           </div>
         </div>
-
         <div class="eissa-modal-body">
           <div id="eissa-auth-section" class="eissa-auth-box">
-            <p style="color:#cbd5e1; margin-bottom:14px;">أدخل كلمة المرور لعرض السجل المحفوظ:</p>
-            <input
-              type="password"
-              id="eissa-pass-input"
-              class="eissa-pass-input"
-              placeholder="كلمة المرور..."
-              onkeydown="if(event.key==='Enter') unlockEissaArchive()"
-            />
+            <p style="color:#cbd5e1; margin-bottom:14px;">أدخل كلمة المرور:</p>
+            <input type="password" id="eissa-pass-input" class="eissa-pass-input"
+                   placeholder="كلمة المرور..."
+                   onkeydown="if(event.key==='Enter') unlockEissaArchive()" />
             <br />
-            <button type="button" class="eissa-btn eissa-btn-primary" onclick="unlockEissaArchive()">
-              فتح السجل
-            </button>
+            <button type="button" class="eissa-btn eissa-btn-primary" onclick="unlockEissaArchive()">فتح السجل</button>
             <div id="eissa-auth-status" style="color:#f87171; font-size:13px; margin-top:10px;"></div>
           </div>
 
           <div id="eissa-data-section" style="display:none;">
-            <div class="eissa-filter-bar">
-              <div class="eissa-filter-group">
-                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('all')">الكل</button>
-                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('news')">📰 الأخبار</button>
-                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('weather')">🌤️ الطقس</button>
-              </div>
-              <button type="button" class="eissa-btn eissa-btn-primary" onclick="loadEissaRows()">🔄 تحديث</button>
+            <div class="eissa-tabs">
+              <button class="eissa-tab active" data-tab="archive" onclick="switchEissaTab('archive', this)">📰 الأرشيف</button>
+              <button class="eissa-tab" data-tab="chat" onclick="switchEissaTab('chat', this)">💬 سجل الشات</button>
             </div>
-            <div id="eissa-rows-list"></div>
+
+            <div id="eissa-archive-tab">
+              <div class="eissa-filter-bar">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="eissa-btn eissa-btn-secondary" onclick="renderEissaArchive('all')">الكل</button>
+                  <button class="eissa-btn eissa-btn-secondary" onclick="renderEissaArchive('news')">📰 الأخبار</button>
+                  <button class="eissa-btn eissa-btn-secondary" onclick="renderEissaArchive('weather')">🌤️ الطقس</button>
+                </div>
+                <button class="eissa-btn eissa-btn-primary" onclick="loadEissaAll()">🔄 تحديث</button>
+              </div>
+              <div id="eissa-archive-list"></div>
+            </div>
+
+            <div id="eissa-chat-tab" style="display:none;">
+              <div class="eissa-filter-bar">
+                <span style="color:#94a3b8; font-size:13px;">كل الرسائل المحفوظة</span>
+                <button class="eissa-btn eissa-btn-primary" onclick="loadEissaAll()">🔄 تحديث</button>
+              </div>
+              <div id="eissa-chat-list"></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <script>
-      // غيّر فقط مفتاح anon / publishable من Supabase هنا (ولا تضع service_role في هذا الملف)
+      // ====== 1. الإعدادات (غير القيم دي بس) ======
       const EISSA_SB_URL = 'https://iztxodsraqrotnmrzhyd.supabase.co';
       const EISSA_SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dHhvZHNyYXFyb3RubXJ6aHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTYxOTUsImV4cCI6MjExMTYzMjE5NX0.MKKTP_eRSdd1tx0ZePeitfWt6TAzDfhV-qCYpvX0tNk';
+      const EISSA_N8N_WEBHOOK = 'https://new-eissa-my-n8n-automation.hf.space/webhook/3d3a59de-09c3-49e6-bcb9-b9894b0d67a0';
+      // ==========================================
 
       const eissaSb = window.supabase.createClient(EISSA_SB_URL, EISSA_SB_ANON);
       let eissaPass = sessionStorage.getItem('eissa_private_pass') || '';
-      let eissaRows = [];
+      let eissaArchiveRows = [];
+      let eissaChatRows = [];
+      let sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
+      // ====== الشات ======
+      function appendMessage(text, type = 'bot') {
+        const box = document.getElementById('chatContainer');
+        const div = document.createElement('div');
+        div.className = 'msg ' + type;
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        return div;
+      }
+
+      function startNewChat() {
+        sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        document.getElementById('chatContainer').innerHTML = '';
+        appendMessage('أهلاً بك في Eissa AI Chat! كيف يمكنني مساعدتك اليوم؟', 'bot');
+      }
+
+      async function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const btn = document.getElementById('sendBtn');
+        const text = input.value.trim();
+        if (!text) return;
+
+        appendMessage(text, 'user');
+        input.value = '';
+        input.disabled = true;
+        btn.disabled = true;
+
+        const thinking = appendMessage('جاري التفكير...', 'bot');
+
+        try {
+          const res = await fetch(EISSA_N8N_WEBHOOK, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              chatInput: text, 
+              sessionId: sessionId 
+            })
+          });
+
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          const data = await res.json();
+          const reply = data.output || data.text || data.reply || "لم يتم استلام رد";
+          thinking.textContent = reply;
+        } catch (err) {
+          thinking.className = 'msg error';
+          thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
+        } finally {
+          input.disabled = false;
+          btn.disabled = false;
+          input.focus();
+        }
+      }
+
+      // ====== السجل الخاص ======
       function openEissaArchive() {
         document.getElementById('eissa-archive-modal').style.display = 'flex';
         if (eissaPass) {
-          loadEissaRows();
+          loadEissaAll();
         } else {
           document.getElementById('eissa-auth-section').style.display = 'block';
           document.getElementById('eissa-data-section').style.display = 'none';
@@ -221,7 +252,8 @@
 
       function lockEissaArchive() {
         eissaPass = '';
-        eissaRows = [];
+        eissaArchiveRows = [];
+        eissaChatRows = [];
         sessionStorage.removeItem('eissa_private_pass');
         document.getElementById('eissa-pass-input').value = '';
         document.getElementById('eissa-auth-status').textContent = '';
@@ -231,21 +263,22 @@
       }
 
       async function unlockEissaArchive() {
-        const inputVal = document.getElementById('eissa-pass-input').value.trim();
-        if (!inputVal) return;
-        eissaPass = inputVal;
-        await loadEissaRows();
+        const v = document.getElementById('eissa-pass-input').value.trim();
+        if (!v) return;
+        eissaPass = v;
+        await loadEissaAll();
       }
 
-      async function loadEissaRows() {
+      async function loadEissaAll() {
         const statusEl = document.getElementById('eissa-auth-status');
         statusEl.textContent = 'جاري التحقق...';
 
-        const { data, error } = await eissaSb.rpc('get_private_updates', {
-          secret_pass: eissaPass
-        });
+        const [archiveRes, chatRes] = await Promise.all([
+          eissaSb.rpc('get_private_updates', { secret_pass: eissaPass }),
+          eissaSb.rpc('get_private_chats', { secret_pass: eissaPass })
+        ]);
 
-        if (error) {
+        if (archiveRes.error || chatRes.error) {
           eissaPass = '';
           sessionStorage.removeItem('eissa_private_pass');
           statusEl.textContent = '❌ كلمة المرور غير صحيحة';
@@ -254,53 +287,79 @@
 
         statusEl.textContent = '';
         sessionStorage.setItem('eissa_private_pass', eissaPass);
-        eissaRows = data || [];
+        eissaArchiveRows = archiveRes.data || [];
+        eissaChatRows = chatRes.data || [];
 
         document.getElementById('eissa-auth-section').style.display = 'none';
         document.getElementById('eissa-data-section').style.display = 'block';
         document.getElementById('eissa-lock-btn').style.display = 'inline-block';
-        renderEissaRows('all');
+
+        renderEissaArchive('all');
+        renderEissaChat();
       }
 
-      function renderEissaRows(category) {
-        const container = document.getElementById('eissa-rows-list');
-        const filtered =
-          category === 'all'
-            ? eissaRows
-            : eissaRows.filter((item) => item.category === category);
+      function switchEissaTab(tab, btn) {
+        document.querySelectorAll('.eissa-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('eissa-archive-tab').style.display = tab === 'archive' ? 'block' : 'none';
+        document.getElementById('eissa-chat-tab').style.display = tab === 'chat' ? 'block' : 'none';
+      }
 
-        if (!filtered.length) {
-          container.innerHTML = '<p style="color:#94a3b8; text-align:center;">لا توجد بيانات محفوظة بعد.</p>';
+      function renderEissaArchive(category) {
+        const c = document.getElementById('eissa-archive-list');
+        const rows = category === 'all' ? eissaArchiveRows
+                     : eissaArchiveRows.filter(r => r.category === category);
+
+        if (!rows.length) {
+          c.innerHTML = '<p style="color:#94a3b8; text-align:center;">لا توجد بيانات محفوظة بعد.</p>';
           return;
         }
 
-        container.innerHTML = filtered
-          .map(
-            (row) => `
-            <div class="eissa-item-card">
-              <div class="eissa-item-meta">
-                <span class="${row.category === 'weather' ? 'eissa-tag-weather' : 'eissa-tag-news'}">
-                  ${row.category === 'weather' ? '🌤️ طقس' : '📰 أخبار'}
-                </span>
-                <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
-              </div>
-              <div class="eissa-item-title">${escapeEissaHtml(row.title)}</div>
-              <div class="eissa-item-content">${escapeEissaHtml(row.content)}</div>
+        c.innerHTML = rows.map(row => `
+          <div class="eissa-item-card">
+            <div class="eissa-item-meta">
+              <span class="${row.category === 'weather' ? 'eissa-tag-weather' : 'eissa-tag-news'}">
+                ${row.category === 'weather' ? '🌤️ طقس' : '📰 أخبار'}
+              </span>
+              <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
             </div>
-          `
-          )
-          .join('');
+            <div class="eissa-item-title">${escapeEissaHtml(row.title)}</div>
+            <div class="eissa-item-content">${escapeEissaHtml(row.content)}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderEissaChat() {
+        const c = document.getElementById('eissa-chat-list');
+        if (!eissaChatRows.length) {
+          c.innerHTML = '<p style="color:#94a3b8; text-align:center;">لا توجد رسائل محفوظة بعد.</p>';
+          return;
+        }
+
+        c.innerHTML = eissaChatRows.map(row => `
+          <div class="eissa-item-card">
+            <div class="eissa-item-meta">
+              <span class="eissa-tag-user">👤 أنت</span>
+              <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+            </div>
+            <div class="eissa-item-content" style="margin-bottom:10px;">${escapeEissaHtml(row.user_message)}</div>
+            <div class="eissa-item-meta">
+              <span class="eissa-tag-bot">🤖 الوكيل</span>
+            </div>
+            <div class="eissa-item-content">${escapeEissaHtml(row.bot_reply)}</div>
+          </div>
+        `).join('');
       }
 
       function escapeEissaHtml(str) {
         return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
+
+      startNewChat();
     </script>
 
     <script type="module" src="/src/main.jsx"></script>
   </body>
-</html>
+  </html>
