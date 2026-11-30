@@ -4,9 +4,303 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Eissa AI Chat</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      #eissa-archive-fab {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 9998;
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      #eissa-archive-fab:hover {
+        background: #334155;
+      }
+      #eissa-archive-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(2, 6, 23, 0.82);
+        justify-content: center;
+        align-items: center;
+        padding: 14px;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #f8fafc;
+      }
+      .eissa-modal-card {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 14px;
+        width: 100%;
+        max-width: 680px;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .eissa-modal-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid #1e293b;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .eissa-modal-body {
+        padding: 16px;
+        overflow-y: auto;
+        flex: 1;
+      }
+      .eissa-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 7px 13px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #ffffff;
+      }
+      .eissa-btn-primary { background: #2563eb; }
+      .eissa-btn-secondary { background: #334155; }
+      .eissa-btn-danger { background: #991b1b; }
+      .eissa-auth-box {
+        text-align: center;
+        padding: 24px 10px;
+      }
+      .eissa-pass-input {
+        background: #1e293b;
+        color: #ffffff;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 10px 14px;
+        width: 230px;
+        text-align: center;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+      .eissa-filter-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .eissa-filter-group {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .eissa-item-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 13px;
+        margin-bottom: 12px;
+      }
+      .eissa-item-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #94a3b8;
+        margin-bottom: 8px;
+      }
+      .eissa-tag-news {
+        background: #1d4ed8;
+        color: #ffffff;
+        padding: 2px 9px;
+        border-radius: 999px;
+      }
+      .eissa-tag-weather {
+        background: #0d9488;
+        color: #ffffff;
+        padding: 2px 9px;
+        border-radius: 999px;
+      }
+      .eissa-item-title {
+        font-weight: 700;
+        margin-bottom: 6px;
+        color: #f8fafc;
+      }
+      .eissa-item-content {
+        white-space: pre-line;
+        color: #cbd5e1;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+
+    <button id="eissa-archive-fab" type="button" onclick="openEissaArchive()">
+      🔒 السجل الخاص
+    </button>
+
+    <div id="eissa-archive-modal" dir="rtl">
+      <div class="eissa-modal-card">
+        <div class="eissa-modal-header">
+          <strong>🔒 أرشيف الأخبار والطقس الخاص</strong>
+          <div style="display:flex; gap:8px;">
+            <button id="eissa-lock-btn" type="button" class="eissa-btn eissa-btn-danger" style="display:none;" onclick="lockEissaArchive()">
+              قفل
+            </button>
+            <button type="button" class="eissa-btn eissa-btn-secondary" onclick="closeEissaArchive()">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="eissa-modal-body">
+          <div id="eissa-auth-section" class="eissa-auth-box">
+            <p style="color:#cbd5e1; margin-bottom:14px;">أدخل كلمة المرور لعرض السجل المحفوظ:</p>
+            <input
+              type="password"
+              id="eissa-pass-input"
+              class="eissa-pass-input"
+              placeholder="كلمة المرور..."
+              onkeydown="if(event.key==='Enter') unlockEissaArchive()"
+            />
+            <br />
+            <button type="button" class="eissa-btn eissa-btn-primary" onclick="unlockEissaArchive()">
+              فتح السجل
+            </button>
+            <div id="eissa-auth-status" style="color:#f87171; font-size:13px; margin-top:10px;"></div>
+          </div>
+
+          <div id="eissa-data-section" style="display:none;">
+            <div class="eissa-filter-bar">
+              <div class="eissa-filter-group">
+                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('all')">الكل</button>
+                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('news')">📰 الأخبار</button>
+                <button type="button" class="eissa-btn eissa-btn-secondary" onclick="renderEissaRows('weather')">🌤️ الطقس</button>
+              </div>
+              <button type="button" class="eissa-btn eissa-btn-primary" onclick="loadEissaRows()">🔄 تحديث</button>
+            </div>
+            <div id="eissa-rows-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // غيّر فقط مفتاح anon / publishable من Supabase هنا (ولا تضع service_role في هذا الملف)
+      const EISSA_SB_URL = 'https://iztxodsraqrotnmrzhyd.supabase.co';
+      const EISSA_SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dHhvZHNyYXFyb3RubXJ6aHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTYxOTUsImV4cCI6MjExMTYzMjE5NX0.MKKTP_eRSdd1tx0ZePeitfWt6TAzDfhV-qCYpvX0tNk';
+
+      const eissaSb = window.supabase.createClient(EISSA_SB_URL, EISSA_SB_ANON);
+      let eissaPass = sessionStorage.getItem('eissa_private_pass') || '';
+      let eissaRows = [];
+
+      function openEissaArchive() {
+        document.getElementById('eissa-archive-modal').style.display = 'flex';
+        if (eissaPass) {
+          loadEissaRows();
+        } else {
+          document.getElementById('eissa-auth-section').style.display = 'block';
+          document.getElementById('eissa-data-section').style.display = 'none';
+          document.getElementById('eissa-lock-btn').style.display = 'none';
+          document.getElementById('eissa-pass-input').focus();
+        }
+      }
+
+      function closeEissaArchive() {
+        document.getElementById('eissa-archive-modal').style.display = 'none';
+      }
+
+      function lockEissaArchive() {
+        eissaPass = '';
+        eissaRows = [];
+        sessionStorage.removeItem('eissa_private_pass');
+        document.getElementById('eissa-pass-input').value = '';
+        document.getElementById('eissa-auth-status').textContent = '';
+        document.getElementById('eissa-auth-section').style.display = 'block';
+        document.getElementById('eissa-data-section').style.display = 'none';
+        document.getElementById('eissa-lock-btn').style.display = 'none';
+      }
+
+      async function unlockEissaArchive() {
+        const inputVal = document.getElementById('eissa-pass-input').value.trim();
+        if (!inputVal) return;
+        eissaPass = inputVal;
+        await loadEissaRows();
+      }
+
+      async function loadEissaRows() {
+        const statusEl = document.getElementById('eissa-auth-status');
+        statusEl.textContent = 'جاري التحقق...';
+
+        const { data, error } = await eissaSb.rpc('get_private_updates', {
+          secret_pass: eissaPass
+        });
+
+        if (error) {
+          eissaPass = '';
+          sessionStorage.removeItem('eissa_private_pass');
+          statusEl.textContent = '❌ كلمة المرور غير صحيحة';
+          return;
+        }
+
+        statusEl.textContent = '';
+        sessionStorage.setItem('eissa_private_pass', eissaPass);
+        eissaRows = data || [];
+
+        document.getElementById('eissa-auth-section').style.display = 'none';
+        document.getElementById('eissa-data-section').style.display = 'block';
+        document.getElementById('eissa-lock-btn').style.display = 'inline-block';
+        renderEissaRows('all');
+      }
+
+      function renderEissaRows(category) {
+        const container = document.getElementById('eissa-rows-list');
+        const filtered =
+          category === 'all'
+            ? eissaRows
+            : eissaRows.filter((item) => item.category === category);
+
+        if (!filtered.length) {
+          container.innerHTML = '<p style="color:#94a3b8; text-align:center;">لا توجد بيانات محفوظة بعد.</p>';
+          return;
+        }
+
+        container.innerHTML = filtered
+          .map(
+            (row) => `
+            <div class="eissa-item-card">
+              <div class="eissa-item-meta">
+                <span class="${row.category === 'weather' ? 'eissa-tag-weather' : 'eissa-tag-news'}">
+                  ${row.category === 'weather' ? '🌤️ طقس' : '📰 أخبار'}
+                </span>
+                <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+              </div>
+              <div class="eissa-item-title">${escapeEissaHtml(row.title)}</div>
+              <div class="eissa-item-content">${escapeEissaHtml(row.content)}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function escapeEissaHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    </script>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
