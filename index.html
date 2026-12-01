@@ -208,6 +208,9 @@
 
         const thinking = appendMessage('جاري التفكير...', 'bot');
 
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 ثانية
+
         try {
           const res = await fetch(EISSA_N8N_WEBHOOK, {
             method: 'POST',
@@ -215,8 +218,10 @@
             body: JSON.stringify({ 
               chatInput: text, 
               sessionId: sessionId 
-            })
+            }),
+            signal: controller.signal
           });
+          clearTimeout(timeoutId);
 
           if (!res.ok) {
             const errorText = await res.text();
@@ -236,8 +241,12 @@
           }
           thinking.textContent = reply;
         } catch (err) {
-          thinking.className = 'msg error';
-          thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
+          if (err.name === 'AbortError') {
+            thinking.textContent = 'انتهى وقت الانتظار. العملية استغرقت وقتاً أطول من المتوقع. حاول مرة أخرى.';
+          } else {
+            thinking.className = 'msg error';
+            thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
+          }
         } finally {
           input.disabled = false;
           btn.disabled = false;
