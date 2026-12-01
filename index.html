@@ -218,7 +218,10 @@
             })
           });
 
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) {
+            const errorText = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errorText}`);
+          }
 
           const rawText = await res.text();
           let reply = "لم يتم استلام رد من المساعد";
@@ -226,16 +229,10 @@
           if (rawText && rawText.trim() !== '') {
             try {
               const data = JSON.parse(rawText);
-              if (data.output) reply = data.output;
-              else if (data.text) reply = data.text;
-              else if (data.reply) reply = data.reply;
-              else if (data.body) reply = data.body;
-              else reply = JSON.stringify(data);
+              reply = data.output || data.text || data.reply || JSON.stringify(data);
             } catch (e) {
               reply = rawText;
             }
-          } else {
-            reply = "الرد فارغ من n8n، تأكد من إعدادات Respond to Webhook.";
           }
           thinking.textContent = reply;
         } catch (err) {
