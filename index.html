@@ -43,6 +43,7 @@
       .msg.user { align-self: flex-start; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
       .msg.bot { align-self: flex-end; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-bottom-left-radius: 4px; }
       .msg.error { align-self: flex-end; background: #450a0a; color: #fecaca; border: 1px solid #991b1b; }
+      .msg.raw { align-self: flex-end; background: #1e293b; color: #fbbf24; border: 1px dashed #f59e0b; font-family: monospace; font-size: 12px; }
       #inputBar { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
       .input-wrap { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; }
       #chatInput {
@@ -208,9 +209,6 @@
 
         const thinking = appendMessage('جاري التفكير...', 'bot');
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 ثانية
-
         try {
           const res = await fetch(EISSA_N8N_WEBHOOK, {
             method: 'POST',
@@ -218,35 +216,19 @@
             body: JSON.stringify({ 
               chatInput: text, 
               sessionId: sessionId 
-            }),
-            signal: controller.signal
+            })
           });
-          clearTimeout(timeoutId);
 
-          if (!res.ok) {
-            const errorText = await res.text();
-            throw new Error(`HTTP ${res.status}: ${errorText}`);
-          }
-
+          // هنطبع حالة الـ Response والرد الخام
+          const status = res.status;
           const rawText = await res.text();
-          let reply = "لم يتم استلام رد من المساعد";
           
-          if (rawText && rawText.trim() !== '') {
-            try {
-              const data = JSON.parse(rawText);
-              reply = data.output || data.text || data.reply || JSON.stringify(data);
-            } catch (e) {
-              reply = rawText;
-            }
-          }
-          thinking.textContent = reply;
+          thinking.className = 'msg raw';
+          thinking.textContent = `[الحالة: ${status}] [الرد الخام]: ${rawText}`;
+          
         } catch (err) {
-          if (err.name === 'AbortError') {
-            thinking.textContent = 'انتهى وقت الانتظار. العملية استغرقت وقتاً أطول من المتوقع. حاول مرة أخرى.';
-          } else {
-            thinking.className = 'msg error';
-            thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
-          }
+          thinking.className = 'msg error';
+          thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
         } finally {
           input.disabled = false;
           btn.disabled = false;
