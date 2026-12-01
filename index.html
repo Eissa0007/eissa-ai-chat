@@ -168,7 +168,7 @@
     <script>
       // ====== 1. الإعدادات (غير القيم دي بس) ======
       const EISSA_SB_URL = 'https://iztxodsraqrotnmrzhyd.supabase.co';
-      const EISSA_SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dHhvZHNyYXFyb3RubXJ6aHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTYxOTUsImV4cCI6MjExMTYzMjE5NX0.MKKTP_eRSdd1tx0ZePeitfWt6TAzDfhV-qCYpvX0tNk' 
+      const EISSA_SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dHhvZHNyYXFyb3RubXJ6aHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTYxOTUsImV4cCI6MjExMTYzMjE5NX0.MKKTP_eRSdd1tx0ZePeitfWt6TAzDfhV-qCYpvX0tNk'; // غير ده بمفتاح الـ anon بتاعك
       const EISSA_N8N_WEBHOOK = 'https://new-eissa-my-n8n-automation.hf.space/webhook/3d3a59de-09c3-49e6-bcb9-b9894b0d67a0';
       // ==========================================
 
@@ -223,13 +223,19 @@
           const rawText = await res.text();
           let reply = "لم يتم استلام رد من المساعد";
           
-          if (rawText) {
+          if (rawText && rawText.trim() !== '') {
             try {
               const data = JSON.parse(rawText);
-              reply = data.output || data.text || data.reply || JSON.stringify(data);
+              if (data.output) reply = data.output;
+              else if (data.text) reply = data.text;
+              else if (data.reply) reply = data.reply;
+              else if (data.body) reply = data.body;
+              else reply = JSON.stringify(data);
             } catch (e) {
               reply = rawText;
             }
+          } else {
+            reply = "الرد فارغ من n8n، تأكد من إعدادات Respond to Webhook.";
           }
           thinking.textContent = reply;
         } catch (err) {
