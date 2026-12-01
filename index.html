@@ -228,7 +228,7 @@
               const data = JSON.parse(rawText);
               reply = data.output || data.text || data.reply || JSON.stringify(data);
             } catch (e) {
-              reply = rawText; // لو مش JSON، اعرض النص زي ما هو
+              reply = rawText;
             }
           }
           thinking.textContent = reply;
