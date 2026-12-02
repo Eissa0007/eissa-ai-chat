@@ -3,55 +3,172 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eissa AI Chat</title>
+    <title>Eissa عيسي علي AI 🇪🇬</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
       * { box-sizing: border-box; }
       body {
-        margin: 0; font-family: system-ui, -apple-system, sans-serif;
-        background: #0b1120; color: #f8fafc; height: 100vh;
-        display: flex; flex-direction: column;
+        margin: 0; 
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        background: #0b1120; 
+        color: #f8fafc; 
+        height: 100vh;
+        display: flex; 
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
       }
+
+      /* 🇪🇬 خلفية رموز مصرية (خفيفة جداً) */
+      body::before {
+        content: "🏛️   🌊   🐪   🌴   🏺   ⚱️   🗿   🕌";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 8vw;
+        opacity: 0.04;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 0;
+        letter-spacing: 2vw;
+        user-select: none;
+      }
+
+      /* تأثير تدرج لوني ذهبي في الخلفية (يعكس الرمال والنيل) */
+      body::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 15% 20%, rgba(201, 168, 76, 0.08), transparent 40%),
+                    radial-gradient(circle at 85% 80%, rgba(37, 99, 235, 0.08), transparent 40%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
       header {
-        background: #111827; border-bottom: 1px solid #1f2937;
-        padding: 12px 16px; display: flex; justify-content: space-between;
-        align-items: center; gap: 8px; flex-wrap: wrap;
+        background: linear-gradient(135deg, #111827 0%, #1e1b4b 100%);
+        border-bottom: 2px solid #c9a84c;
+        padding: 12px 16px; 
+        display: flex; 
+        justify-content: space-between;
+        align-items: center; 
+        gap: 8px; 
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 10;
       }
-      .brand { display: flex; align-items: center; gap: 8px; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      
+      /* ✨ اسمك بتصميم ذهبي ملكي */
+      .eissa-logo-text {
+        font-size: 20px;
+        font-weight: 800;
+        background: linear-gradient(90deg, #c9a84c, #fbbf24, #c9a84c);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        color: transparent;
+        letter-spacing: 0.5px;
+        text-shadow: 0px 2px 10px rgba(201, 168, 76, 0.3);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
       .badge-online {
-        background: #064e3b; color: #6ee7b7; font-size: 12px;
-        padding: 3px 9px; border-radius: 999px;
+        background: rgba(6, 78, 59, 0.8); 
+        color: #6ee7b7; 
+        font-size: 11px;
+        padding: 3px 9px; 
+        border-radius: 999px;
+        border: 1px solid rgba(110, 231, 183, 0.3);
       }
+
       .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
       button {
         cursor: pointer; border: none; border-radius: 8px;
         padding: 8px 13px; font-size: 13px; font-weight: 600;
+        transition: all 0.2s;
       }
-      .btn-secondary { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
-      .btn-primary { background: #2563eb; color: #fff; }
+      .btn-secondary { 
+        background: #1e293b; 
+        color: #f8fafc; 
+        border: 1px solid #334155; 
+      }
+      .btn-secondary:hover { background: #334155; }
+      
+      .btn-primary { 
+        background: linear-gradient(135deg, #c9a84c, #b8860b); 
+        color: #0b1120; 
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgba(201, 168, 76, 0.3);
+      }
+      .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(201, 168, 76, 0.4); }
+      
       .btn-danger { background: #991b1b; color: #fff; }
+
       #chatContainer {
         flex: 1; overflow-y: auto; padding: 18px;
         max-width: 860px; width: 100%; margin: 0 auto;
         display: flex; flex-direction: column; gap: 12px;
+        position: relative;
+        z-index: 10;
       }
+
+      /* 📜 الفقاعة بتاعة الشات */
       .msg {
         max-width: 85%; padding: 12px 15px; border-radius: 14px;
         line-height: 1.65; white-space: pre-line;
         word-wrap: break-word; font-size: 15px;
+        position: relative;
+        z-index: 10;
       }
-      .msg.user { align-self: flex-start; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
-      .msg.bot { align-self: flex-end; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-bottom-left-radius: 4px; }
-      .msg.error { align-self: flex-end; background: #450a0a; color: #fecaca; border: 1px solid #991b1b; }
-      #inputBar { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
+      .msg.user { 
+        align-self: flex-start; 
+        background: linear-gradient(135deg, #1e40af, #2563eb); 
+        color: #fff; 
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 2px 8px rgba(30, 64, 175, 0.3);
+      }
+      .msg.bot { 
+        align-self: flex-end; 
+        background: #1e293b; 
+        color: #f1f5f9; 
+        border: 1px solid #334155; 
+        border-bottom-left-radius: 4px;
+      }
+      .msg.bot::before {
+        content: "🏛️";
+        position: absolute;
+        left: -8px;
+        top: 8px;
+        font-size: 14px;
+        opacity: 0.6;
+      }
+      .msg.error { 
+        align-self: flex-end; 
+        background: #450a0a; 
+        color: #fecaca; 
+        border: 1px solid #991b1b; 
+      }
+
+      #inputBar { 
+        background: #111827; 
+        border-top: 1px solid #1f2937; 
+        padding: 12px 16px;
+        position: relative;
+        z-index: 10;
+      }
       .input-wrap { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; }
       #chatInput {
         flex: 1; background: #1e293b; color: #fff; border: 1px solid #334155;
         border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
+        transition: border-color 0.2s;
       }
+      #chatInput:focus { border-color: #c9a84c; }
+
       #eissa-archive-modal {
         display: none; position: fixed; inset: 0; z-index: 9999;
-        background: rgba(2,6,23,0.82); justify-content: center; align-items: center;
+        background: rgba(2,6,23,0.85); justify-content: center; align-items: center;
         padding: 14px; color: #f8fafc;
       }
       .eissa-modal-card {
@@ -94,8 +211,8 @@
   <body>
     <header>
       <div class="brand">
-        <strong>Eissa AI Chat</strong>
-        <span class="badge-online">متصل بالوكيل الذكي</span>
+        <strong class="eissa-logo-text">Eissa عيسي علي AI 🇪🇬</strong>
+        <span class="badge-online">متصل</span>
       </div>
       <div class="header-actions">
         <button class="btn-secondary" onclick="openEissaArchive()">🔒 السجل الخاص</button>
@@ -192,7 +309,7 @@
       function startNewChat() {
         sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
         document.getElementById('chatContainer').innerHTML = '';
-        appendMessage('أهلاً بك في Eissa AI Chat! كيف يمكنني مساعدتك اليوم؟', 'bot');
+        appendMessage('أهلاً بك في Eissa عيسي علي AI! كيف يمكنني مساعدتك اليوم؟ 🇪🇬', 'bot');
       }
 
       async function sendMessage() {
