@@ -1,0 +1,15 @@
+name: Keep HuggingFace Space Awake
+
+on:
+  schedule:
+    - cron: '0 */6 * * *' # كل 6 ساعات
+  workflow_dispatch: {} # عشان تقدر تشغله يدوياً
+
+jobs:
+  ping-space:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the Space
+        run: |
+          curl -sS -o /dev/null -w "HTTP %{http_code}\n" \
+          "https://new-eissa-my-n8n-automation.hf.space/"
