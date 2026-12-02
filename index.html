@@ -43,7 +43,6 @@
       .msg.user { align-self: flex-start; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
       .msg.bot { align-self: flex-end; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-bottom-left-radius: 4px; }
       .msg.error { align-self: flex-end; background: #450a0a; color: #fecaca; border: 1px solid #991b1b; }
-      .msg.raw { align-self: flex-end; background: #1e293b; color: #fbbf24; border: 1px dashed #f59e0b; font-family: monospace; font-size: 12px; }
       #inputBar { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
       .input-wrap { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; }
       #chatInput {
@@ -219,20 +218,18 @@
             })
           });
 
-          // هنطبع حالة الـ Response والرد الخام
           const rawText = await res.text();
-let reply = "لم يتم استلام رد من المساعد";
-
-if (rawText && rawText.trim() !== '') {
-  try {
-    const data = JSON.parse(rawText);
-    reply = data.output || data.text || data.reply || JSON.stringify(data);
-  } catch (e) {
-    reply = rawText;
-  }
-}
-thinking.textContent = reply;
+          let reply = "لم يتم استلام رد من المساعد";
           
+          if (rawText && rawText.trim() !== '') {
+            try {
+              const data = JSON.parse(rawText);
+              reply = data.output || data.text || data.reply || JSON.stringify(data);
+            } catch (e) {
+              reply = rawText;
+            }
+          }
+          thinking.textContent = reply;
         } catch (err) {
           thinking.className = 'msg error';
           thinking.textContent = 'تعذّر الوصول إلى المساعد: ' + err.message;
@@ -331,7 +328,10 @@ thinking.textContent = reply;
               <span class="${row.category === 'weather' ? 'eissa-tag-weather' : 'eissa-tag-news'}">
                 ${row.category === 'weather' ? '🌤️ طقس' : '📰 أخبار'}
               </span>
-              <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+                <button class="eissa-btn eissa-btn-danger" style="padding:2px 6px; font-size:11px;" onclick="deleteEissaArchiveItem(${row.id})">🗑️</button>
+              </div>
             </div>
             <div class="eissa-item-title">${escapeEissaHtml(row.title)}</div>
             <div class="eissa-item-content">${escapeEissaHtml(row.content)}</div>
@@ -350,7 +350,10 @@ thinking.textContent = reply;
           <div class="eissa-item-card">
             <div class="eissa-item-meta">
               <span class="eissa-tag-user">👤 أنت</span>
-              <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span>${new Date(row.created_at).toLocaleString('ar-EG')}</span>
+                <button class="eissa-btn eissa-btn-danger" style="padding:2px 6px; font-size:11px;" onclick="deleteEissaChatItem(${row.id})">🗑️</button>
+              </div>
             </div>
             <div class="eissa-item-content" style="margin-bottom:10px;">${escapeEissaHtml(row.user_message)}</div>
             <div class="eissa-item-meta">
@@ -359,6 +362,29 @@ thinking.textContent = reply;
             <div class="eissa-item-content">${escapeEissaHtml(row.bot_reply)}</div>
           </div>
         `).join('');
+      }
+
+      // ====== دوال الحذف ======
+      async function deleteEissaArchiveItem(id) {
+        if (!confirm('هل أنت متأكد من مسح هذا العنصر؟')) return;
+        const { error } = await eissaSb.rpc('delete_private_update', { secret_pass: eissaPass, item_id: id });
+        if (error) {
+          alert('حدث خطأ: ' + error.message);
+          return;
+        }
+        eissaArchiveRows = eissaArchiveRows.filter(r => r.id !== id);
+        renderEissaArchive('all');
+      }
+
+      async function deleteEissaChatItem(id) {
+        if (!confirm('هل أنت متأكد من مسح هذه الرسالة؟')) return;
+        const { error } = await eissaSb.rpc('delete_private_chat', { secret_pass: eissaPass, item_id: id });
+        if (error) {
+          alert('حدث خطأ: ' + error.message);
+          return;
+        }
+        eissaChatRows = eissaChatRows.filter(r => r.id !== id);
+        renderEissaChat();
       }
 
       function escapeEissaHtml(str) {
