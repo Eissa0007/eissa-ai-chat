@@ -220,11 +220,18 @@
           });
 
           // هنطبع حالة الـ Response والرد الخام
-          const status = res.status;
           const rawText = await res.text();
-          
-          thinking.className = 'msg raw';
-          thinking.textContent = `[الحالة: ${status}] [الرد الخام]: ${rawText}`;
+let reply = "لم يتم استلام رد من المساعد";
+
+if (rawText && rawText.trim() !== '') {
+  try {
+    const data = JSON.parse(rawText);
+    reply = data.output || data.text || data.reply || JSON.stringify(data);
+  } catch (e) {
+    reply = rawText;
+  }
+}
+thinking.textContent = reply;
           
         } catch (err) {
           thinking.className = 'msg error';
